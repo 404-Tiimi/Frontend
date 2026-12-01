@@ -6,6 +6,8 @@ import {
   Container,
   Typography,
   Card,
+  Box,
+  Button,
   ThemeProvider,
   createTheme,
   List,
@@ -46,6 +48,7 @@ function ReportView() {
   const [answers, setAnswers] = useState<AnswerData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<Record<number,boolean>>({});
 
 // useParams returns the URL parameters, e.g. /report/3 → { id: "3" }
   const { id } = useParams();
@@ -84,6 +87,22 @@ function ReportView() {
   const answersFor = (questionId: number) =>
     answers.filter((a) => a.question?.id === questionId && a.answer?.trim());
 
+  // Checks if all the Accordions are open already
+  const allOpen =
+    !!inquiry &&
+    inquiry.questions.length > 0 &&
+    inquiry.questions.every((q) => expanded[q.id]);
+    
+
+  const toggleAll = () => {
+    if (!inquiry) return;
+    const next: Record<number, boolean> = {};
+    inquiry.questions.forEach((q) => {
+      next[q.id] = !allOpen;
+    });
+  setExpanded(next);
+  };
+
   return (
     <ThemeProvider theme={darkTheme}>
       <Card sx={{ minWidth: 275 }}>
@@ -101,11 +120,22 @@ function ReportView() {
                 {inquiry.description}
               </Typography>
 
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+                <Button variant="outlined" size="small" onClick={toggleAll}>
+                  {allOpen ? 'Close all' : 'Open all'}
+                </Button>
+              </Box>
+
               {/* One accordion per question, with the answer count in the header */}
               {inquiry.questions.map((q, index) => {
                 const qAnswers = answersFor(q.id);
                 return (
-                  <Accordion key={q.id}>
+                  <Accordion key={q.id}
+                  expanded= {!!expanded[q.id]}
+                  onChange={(_, isOpen) =>
+                    setExpanded((prev) => ({...prev, [q.id]: isOpen}))
+                  }
+                  >
                     <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                       <Typography sx={{ flexGrow: 1 }}>
                         {index + 1}. {q.quest}

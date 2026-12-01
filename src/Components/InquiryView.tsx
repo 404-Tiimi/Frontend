@@ -140,19 +140,7 @@ function InquiryView() {
     <ThemeProvider theme={darkTheme}>
     <Card sx={{minWidth: 275}} >
 
-    {/* Link(s) to the report page of the inquiry, top right */}
-    <Box sx={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1, p: 2 }}>
-      {inquiries.map((inquiry) => (
-        <Button
-          key={inquiry.id}
-          component={Link}
-          to={`/report/${inquiry.id}`}
-          variant="outlined"
-        >
-          Report: {inquiry.title}
-        </Button>
-      ))}
-    </Box>
+  
     <Container maxWidth="sm" sx={{ py: 4 }}>
       {inquiries.map((inquiry) => (
           <div key={inquiry.id} style={{ marginBottom: 48 }}>
