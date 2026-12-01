@@ -20,7 +20,7 @@ import { BarChart } from '@mui/x-charts/BarChart';
 import type { InquiryData } from '../types';
 import { useParams } from 'react-router-dom';
 
-// Sama tumma teema kuin InquiryView:ssä
+// Same dark theme as in InquiryView
 const darkTheme = createTheme({
   palette: {
     mode: 'dark',
@@ -31,7 +31,7 @@ const darkTheme = createTheme({
   },
 });
 
-// Backendin palauttama vastaus (vain tarvittavat kentät)
+// Answer returned by the backend (only the fields we need)
 type AnswerData = {
   id: number;
   answer: string;
@@ -40,22 +40,24 @@ type AnswerData = {
 
 
 
+// Shows all submitted answers of a single inquiry, grouped by question
 function ReportView() {
   const [inquiry, setInquiry] = useState<InquiryData | null>(null);
   const [answers, setAnswers] = useState<AnswerData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-// useParams palauttaa osoitteen parametrit, esim. /report/3 → { id: "3" }
+// useParams returns the URL parameters, e.g. /report/3 → { id: "3" }
   const { id } = useParams();
   const inquiryId = Number(id);
 
-  // Haetaan kysely ja vastaukset aina kun inquiryId muuttuu
+  // Fetch the inquiry and the answers whenever inquiryId changes
   useEffect(() => {
     const apiUrl = import.meta.env.VITE_API_URL;
     setLoading(true);
     setError(null);
 
+    // Run both requests in parallel; if either fails, show an error
     Promise.all([
       fetch(`${apiUrl}inquiry/${inquiryId}`).then((r) => {
         if (!r.ok) throw new Error('Kyselyn haku epäonnistui');
@@ -78,7 +80,7 @@ function ReportView() {
       .finally(() => setLoading(false));
   }, [inquiryId]);
 
-  // Haetaan tietyn kysymyksen vastaukset (tyhjät jätetään pois)
+  // Get the answers for a specific question (empty answers are left out)
   const answersFor = (questionId: number) =>
     answers.filter((a) => a.question?.id === questionId && a.answer?.trim());
 
@@ -89,6 +91,7 @@ function ReportView() {
           {loading && <CircularProgress />}
           {error && <Alert severity="error">{error}</Alert>}
 
+          {/* Render the report only once data has loaded successfully */}
           {!loading && !error && inquiry && (
             <>
               <Typography variant="h4" component="h1" gutterBottom>
@@ -98,6 +101,7 @@ function ReportView() {
                 {inquiry.description}
               </Typography>
 
+              {/* One accordion per question, with the answer count in the header */}
               {inquiry.questions.map((q, index) => {
                 const qAnswers = answersFor(q.id);
                 return (
@@ -165,6 +169,7 @@ function ReportView() {
                           </div>
                         </>
                       ) : (
+                        // List the answers, separated by dividers
                         <List dense>
                           {qAnswers.map((a, i) => (
                             <div key={a.id}>
