@@ -60,16 +60,16 @@ function ReportView() {
     // Run both requests in parallel; if either fails, show an error
     Promise.all([
       fetch(`${apiUrl}inquiry/${inquiryId}`).then((r) => {
-        if (!r.ok) throw new Error('Kyselyn haku epäonnistui');
+        if (!r.ok) throw new Error('Failed to fetch inquiry');
         return r.json();
       }),
       fetch(`${apiUrl}answers`).then((r) => {
-        if (!r.ok) throw new Error('Vastausten haku epäonnistui');
+        if (!r.ok) throw new Error('Failed to fetch responses');
         return r.json();
       }),
     ])
       .then(([inquiryData, answerData]: [InquiryData | null, AnswerData[]]) => {
-        if (!inquiryData) throw new Error('Kyselyä ei löytynyt');
+        if (!inquiryData) throw new Error('Inquiry not found');
         setInquiry(inquiryData);
         setAnswers(answerData);
       })
@@ -95,7 +95,7 @@ function ReportView() {
           {!loading && !error && inquiry && (
             <>
               <Typography variant="h4" component="h1" gutterBottom>
-                {inquiry.title} – raportti
+                {inquiry.title} – report
               </Typography>
               <Typography color="text.secondary" sx={{ mb: 3 }}>
                 {inquiry.description}
@@ -111,12 +111,12 @@ function ReportView() {
                         {index + 1}. {q.quest}
                       </Typography>
                       <Typography variant="body2" color="text.secondary" sx={{ ml: 2 }}>
-                        {qAnswers.length} vastausta
+                        {qAnswers.length} responses
                       </Typography>
                     </AccordionSummary>
                     <AccordionDetails>
                       {qAnswers.length === 0 ? (
-                        <Typography color="text.secondary">Ei vastauksia</Typography>
+                        <Typography color="text.secondary">No responses</Typography>
                       ) : q.type === 'RADIO' ? (
                         <>
                           <BarChart
@@ -130,13 +130,13 @@ function ReportView() {
                                 tickLabelInterval: () => false,
                               },
                             ]}
-                            yAxis={[{ label: 'Vastausten määrä', min: 0, tickMinStep: 1 }]}
+                            yAxis={[{ label: 'Number of responses', min: 0, tickMinStep: 1 }]}
                             series={[
                               {
                                 data: q.options.map(
                                   (option) => qAnswers.filter((answer) => answer.answer === option).length,
                                 ),
-                                label: 'Vastauksia',
+                                label: 'Responses',
                               },
                             ]}
                           />

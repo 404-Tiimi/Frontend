@@ -80,7 +80,7 @@ function InquiryView() {
       });
 
       if (!sessionResponse.ok) {
-        throw new Error('Session luominen epäonnistui');
+        throw new Error('Failed to create session');
       }
 
       const session = await sessionResponse.json();
@@ -105,25 +105,25 @@ function InquiryView() {
       });
 
       if(!answserResponse.ok){
-        throw new Error('Vastausten tallentaminen epäonnistui');
+        throw new Error('Failed to save responses');
       }
 
       const savedAnswers = await answserResponse.json();
-      console.log('Tallenetut vastaukset: ', savedAnswers);
+      console.log('Saved responses: ', savedAnswers);
       setSubmitStatus((current) => ({
         ...current,
         [inquiry.id]: {
           type: 'success',
-          message: 'Vastaukset tallennettiin onnistuneesti.',
+          message: 'Responses saved succesfully.',
         },
       }));
     } catch(error){
-      console.error('Vastauksien lähetys epäonnistui:', error);
+      console.error('Failed to save answers:', error);
       setSubmitStatus((current) => ({
         ...current,
         [inquiry.id]: {
           type: 'error',
-          message: 'Vastausten tallentaminen epäonnistui. Yritä uudelleen.',
+          message: 'Failed to save responses. Try again.',
         },
       }));
     } finally {
@@ -202,7 +202,7 @@ function InquiryView() {
                     multiline
                     minRows={3}
                     fullWidth
-                    placeholder="Kirjoita vastauksesi"
+                    placeholder="Write your response"
                     value={answers[q.id] ?? ''}
                     onChange={(e) => handleChange(q.id, e.target.value)}
                     />
@@ -221,7 +221,7 @@ function InquiryView() {
             {submitting[inquiry.id] ? (
               <CircularProgress size={24} color="inherit" />
             ) : (
-              'Submit answers'
+              'Submit response'
             )}
           </Button>
           {/* Success or error message from the latest submit */}
