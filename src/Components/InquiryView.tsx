@@ -221,7 +221,7 @@ function InquiryView() {
             {submitting[inquiry.id] ? (
               <CircularProgress size={24} color="inherit" />
             ) : (
-              'Submit response'
+              'Submit your response'
             )}
           </Button>
           {/* Success or error message from the latest submit */}
