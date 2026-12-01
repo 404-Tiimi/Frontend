@@ -164,7 +164,7 @@ function InquiryView() {
             {inquiry.description}
           </Typography>
           <Typography variant="body2" sx={{ mb: 3 }}>
-            Respond latest: {formatDate(inquiry.deadlineDate)}
+            Please, respond by: {formatDate(inquiry.deadlineDate)}
           </Typography>
 
           {/* One expandable accordion per question */}
