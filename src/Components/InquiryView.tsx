@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
   Button,
+  Box,
   Container,
   TextField,
   Typography,
@@ -16,7 +14,6 @@ import {
   FormControlLabel,
   Radio,
 } from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import type { InquiryData } from '../types'; // change the path to match your setup
 import { useParams } from 'react-router-dom';
 
@@ -34,18 +31,26 @@ const darkTheme = createTheme({
 
 // Displays a single inquiry and lets the user answer and submit its questions
 function InquiryView() {
+  // useParams returns the URL parameters, e.g. /inquiry/3 → { id: "3" }
+  const { id } = useParams();
   const [inquiries, setInquiries] = useState<InquiryData[]>([]);
   // Answers stored by question id, e.g. { 3: "Good food" }
   const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [questionPosition, setQuestionPosition] = useState<{
+    inquiryId: string | undefined;
+    index: number;
+  }>({ inquiryId: id, index: 0 });
+  if (questionPosition.inquiryId !== id) {
+    setQuestionPosition({ inquiryId: id, index: 0 });
+  }
+  const currentQuestionIndex =
+    questionPosition.inquiryId === id ? questionPosition.index : 0;
   // Result of the latest submit per inquiry id (shown as a success/error alert)
   const [submitStatus, setSubmitStatus] = useState<
     Record<number, { type: 'success' | 'error'; message: string }>
   >({});
   // Whether a submit is in progress per inquiry id (disables the button, shows a spinner)
   const [submitting, setSubmitting] = useState<Record<number, boolean>>({});
-
-  // useParams returns the URL parameters, e.g. /inquiry/3 → { id: "3" }
-  const { id } = useParams();
 
   // Fetch only the inquiry matching the id in the URL
   useEffect(() => {
@@ -58,7 +63,7 @@ function InquiryView() {
 
   // Store the answer for the given question
   const handleChange = (questionId: number, value: string) => {
-    setAnswers({ ...answers, [questionId]: value });
+    setAnswers((current) => ({ ...current, [questionId]: value }));
   };
 
   // Submit all answers of an inquiry: create a session, then post the answers to it
@@ -141,7 +146,12 @@ function InquiryView() {
 
   
     <Container maxWidth="sm" sx={{ py: 4 }}>
-      {inquiries.map((inquiry) => (
+      {inquiries.map((inquiry) => {
+        const question = inquiry.questions[currentQuestionIndex];
+        const isLastQuestion =
+          currentQuestionIndex === inquiry.questions.length - 1;
+
+        return (
           <div key={inquiry.id} style={{ marginBottom: 48 }}>
           {/* Inquiry header: title, description and deadline */}
           <Typography variant="h4" component="h1" gutterBottom>
@@ -154,63 +164,100 @@ function InquiryView() {
             Please, respond by: {formatDate(inquiry.deadlineDate)}
           </Typography>
 
-          {/* One expandable accordion per question */}
-          {inquiry.questions.map((q, index) => (
-              <Accordion key={q.id}>
-              <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                <Typography sx={{ flexGrow: 1 }}>
-                  {index + 1}. {q.quest}
-                </Typography>
-                {/* Show "Responded" once answered, otherwise a red asterisk */}
-                {answers[q.id] ? (
-                    <Typography variant="body2" color="success.main" sx={{ ml: 2 }}>
-                    Responded
-                  </Typography>
-                  ) : (
-                    <Typography variant="body2" color="error" sx={{ ml: 2 }}>
-                      *
-                    </Typography>
-                )}
-              </AccordionSummary>
-              <AccordionDetails>
-                {q.type === 'RADIO' ? (
-                  // Multiple choice: the text of the selected option is saved as the answer
-                  <RadioGroup
-                    value={answers[q.id] ?? ''}
-                    onChange={(e) => handleChange(q.id, e.target.value)}
-                  >
-                    {q.options.map((opt) => (
-                      <FormControlLabel key={opt} value={opt} control={<Radio />} label={opt} />
-                    ))}
-                  </RadioGroup>
+          {inquiry.questions.length === 0 ? (
+            <>
+              <Typography color="text.secondary">
+                This inquiry has no questions.
+              </Typography>
+              <Button
+                variant="contained"
+                sx={{ mt: 3 }}
+                onClick={() => handleSubmit(inquiry)}
+                disabled={submitting[inquiry.id]}
+              >
+                {submitting[inquiry.id] ? (
+                  <CircularProgress size={24} color="inherit" />
                 ) : (
-                  // Free-text answer
-                  <TextField
-                    multiline
-                    minRows={3}
-                    fullWidth
-                    placeholder="Write your response"
-                    value={answers[q.id] ?? ''}
-                    onChange={(e) => handleChange(q.id, e.target.value)}
-                    />
+                  'Submit your response'
                 )}
-              </AccordionDetails>
-            </Accordion>
-          ))}
-
-          {/* Submit button shows a spinner while the request is in progress */}
-          <Button
-            variant="contained"
-            sx={{ mt: 3 }}
-            onClick={() => handleSubmit(inquiry)}
-            disabled={submitting[inquiry.id]}
-          >
-            {submitting[inquiry.id] ? (
-              <CircularProgress size={24} color="inherit" />
-            ) : (
-              'Submit your response'
-            )}
-          </Button>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Typography variant="body2" sx={{ mb: 1 }}>
+                Question {currentQuestionIndex + 1} of {inquiry.questions.length}
+              </Typography>
+              <Typography variant="h6" component="h2" gutterBottom>
+                {question.quest}
+              </Typography>
+              {question.type === 'RADIO' ? (
+                <RadioGroup
+                  value={answers[question.id] ?? ''}
+                  onChange={(e) => handleChange(question.id, e.target.value)}
+                >
+                  {question.options.map((option) => (
+                    <FormControlLabel
+                      key={option}
+                      value={option}
+                      control={<Radio />}
+                      label={option}
+                    />
+                  ))}
+                </RadioGroup>
+              ) : (
+                <TextField
+                  multiline
+                  minRows={3}
+                  fullWidth
+                  placeholder="Write your response"
+                  value={answers[question.id] ?? ''}
+                  onChange={(e) => handleChange(question.id, e.target.value)}
+                />
+              )}
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
+                <Button
+                  variant="outlined"
+                  disabled={currentQuestionIndex === 0}
+                  onClick={() =>
+                    setQuestionPosition({
+                      inquiryId: id,
+                      index: Math.max(0, currentQuestionIndex - 1),
+                    })
+                  }
+                >
+                  Back
+                </Button>
+                {isLastQuestion ? (
+                  <Button
+                    variant="contained"
+                    onClick={() => handleSubmit(inquiry)}
+                    disabled={submitting[inquiry.id]}
+                  >
+                    {submitting[inquiry.id] ? (
+                      <CircularProgress size={24} color="inherit" />
+                    ) : (
+                      'Submit your response'
+                    )}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="contained"
+                    onClick={() =>
+                      setQuestionPosition({
+                        inquiryId: id,
+                        index: Math.min(
+                          inquiry.questions.length - 1,
+                          currentQuestionIndex + 1,
+                        ),
+                      })
+                    }
+                  >
+                    Next
+                  </Button>
+                )}
+              </Box>
+            </>
+          )}
           {/* Success or error message from the latest submit */}
           {submitStatus[inquiry.id] && (
             <Alert severity={submitStatus[inquiry.id].type} sx={{ mt: 2 }}>
@@ -218,7 +265,8 @@ function InquiryView() {
             </Alert>
           )}
         </div>
-      ))}
+        );
+      })}
     </Container>
       </Card>
     </ThemeProvider>
